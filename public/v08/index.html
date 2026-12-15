@@ -18,7 +18,7 @@
 .panelhead h2{font-size:19px;margin:0;font-weight:750;color:#294b39}.sub{font-size:11px;color:var(--muted)}
 .tagsarea{flex:1;min-height:0;overflow:auto;align-content:flex-start;padding:2px 0 8px}
 .tags{display:flex;flex-wrap:wrap;gap:9px}
-.tag{background:var(--green2);color:#285941;border-radius:24px;padding:10px 14px;font-size:15px;line-height:1.25;display:inline-flex;align-items:center;gap:7px;position:relative;max-width:100%}
+.tag{background:var(--green2);color:#285941;border-radius:24px;padding:10px 14px;font-size:15px;line-height:1.25;display:inline-flex;align-items:center;gap:7px;position:relative;max-width:100%}.tag.age-fresh{background:#e5eee7;color:#285941}.tag.age-aging{background:#fff0cf;color:#94651d}.tag.age-old{background:#fcebea;color:#a9413b}
 .tag .qty{font-size:11px;color:#708078}
 .tag.missing{background:#fcebea;color:#a9413b}
 .tag .red{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;flex:none}
@@ -27,7 +27,6 @@
 .roundadd{width:42px;height:42px;border-radius:50%;background:var(--green);color:white;font-size:26px;line-height:1;box-shadow:0 3px 9px #245b4528}
 .splitter{height:2px;background:#c8d6ca;flex:none;position:relative;margin:0 -14px}
 .splitter:after{content:"";position:absolute;width:42px;height:4px;background:#8ca895;border-radius:4px;left:50%;top:-1px;transform:translateX(-50%)}
-.bottomhint{font-size:10px;color:#9aa49b;text-align:center;padding-top:4px}
 .overlay{position:absolute;inset:0;background:#17241dcc;display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:0}
 .sheet{background:#fff;width:100%;max-width:430px;border-radius:24px 24px 0 0;padding:16px 20px calc(22px + env(safe-area-inset-bottom));max-height:86%;overflow:auto;box-shadow:0 -8px 40px #0002}
 .sheethead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -69,14 +68,16 @@
 <div class="splitter"></div>
 <section class="panel" id="prepPanel"><div class="panelhead"><h2>备餐台</h2><span class="sub" id="dishCount"></span></div><div class="tagsarea"><div class="tags" id="dishTags"></div></div><div class="addrow"><button class="roundadd" id="addDish" aria-label="添加菜品">＋</button></div></section>
 </main>
-<div class="bottomhint">上下区域独立滚动 · 库存份数为家庭估算</div>
+
 <div id="modalHost"></div><div id="drawerHost"></div><div class="toast" id="toast" hidden></div>
 </div>
 <script>
 (()=>{
 const KEY='fridge-v08-demo';
-const seed={foods:[{id:'f1',name:'土豆',qty:2},{id:'f2',name:'青椒',qty:3},{id:'f3',name:'番茄',qty:2},{id:'f4',name:'生姜',qty:1},{id:'f5',name:'排骨',qty:2},{id:'f6',name:'鸡蛋',qty:8},{id:'f7',name:'虾仁',qty:2},{id:'f8',name:'五花肉',qty:2}],dishes:[{id:'d1',name:'土豆焖牛腩',items:[{food:'土豆',qty:0.5},{food:'牛腩',qty:1}]},{id:'d2',name:'青椒炒肉',items:[{food:'青椒',qty:0.5},{food:'五花肉',qty:0.5}]},{id:'d3',name:'番茄炒蛋',items:[{food:'番茄',qty:0.5},{food:'鸡蛋',qty:0.5}]}],shopping:['牛腩'],reserved:{}};
+const seed={foods:[{id:'f1',name:'土豆',qty:2,daysAgo:1},{id:'f2',name:'青椒',qty:3,daysAgo:2},{id:'f3',name:'番茄',qty:2,daysAgo:4},{id:'f4',name:'生姜',qty:1,daysAgo:6},{id:'f5',name:'排骨',qty:2,daysAgo:8},{id:'f6',name:'鸡蛋',qty:8,daysAgo:3},{id:'f7',name:'虾仁',qty:2,daysAgo:5},{id:'f8',name:'五花肉',qty:2,daysAgo:7}],dishes:[{id:'d1',name:'土豆焖牛腩',items:[{food:'土豆',qty:0.5},{food:'牛腩',qty:1}]},{id:'d2',name:'青椒炒肉',items:[{food:'青椒',qty:0.5},{food:'五花肉',qty:0.5}]},{id:'d3',name:'番茄炒蛋',items:[{food:'番茄',qty:0.5},{food:'鸡蛋',qty:0.5}]}],shopping:['牛腩'],reserved:{}};
 let state;try{state=JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch{state=structuredClone(seed)}
+const demoAges={f1:1,f2:2,f3:4,f4:6,f5:8,f6:3,f7:5,f8:7};
+state.foods.forEach((food,index)=>{if(!Number.isFinite(food.daysAgo))food.daysAgo=demoAges[food.id]??[1,2,4,6,8,3,5,7][index%8]});
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
 let toastTimer;
@@ -86,12 +87,12 @@ function reservedFor(d,name){return (d.reserved||[]).filter(x=>x.food===name).re
 function missing(d){return d.items.filter(x=>!x.food||available(x.food)+reservedFor(d,x.food)<x.qty)}
 function syncShopping(){const required=new Set(state.dishes.flatMap(d=>missing(d).map(x=>x.food).filter(Boolean)));state.shopping=[...new Set([...state.shopping.filter(n=>!state.foods.some(f=>f.name===n)),...required])]}
 function render(){syncShopping();$('foodCount').textContent=state.foods.length+' 种';$('dishCount').textContent=state.dishes.length+' 道菜';$('shopCount').textContent=state.shopping.length;$('shopCount').hidden=!state.shopping.length;
-$('foodTags').innerHTML=state.foods.map(f=>'<button class="tag" data-food="'+esc(f.id)+'">'+esc(f.name)+' <span class="qty">'+esc(f.qty)+'份</span></button>').join('');
+$('foodTags').innerHTML=state.foods.map(f=>{const ageClass=f.daysAgo<=3?'age-fresh':f.daysAgo<=5?'age-aging':'age-old';return '<button class="tag '+ageClass+'" data-food="'+esc(f.id)+'">'+esc(f.name)+' <span class="qty">'+esc(f.qty)+'份</span></button>'}).join('');
 $('dishTags').innerHTML=state.dishes.map(d=>'<button class="tag '+(missing(d).length?'missing':'')+'" data-dish="'+esc(d.id)+'">'+esc(d.name)+(missing(d).length?'<i class="red"></i>':'')+'</button>').join('');
 save()}
 function openFood(id){const f=id?state.foods.find(x=>x.id===id):null;const original=f?.name||'';$('modalHost').innerHTML='<div class="overlay" id="modalBackdrop"><section class="sheet" role="dialog" aria-modal="true"><div class="sheethead"><button class="back" id="modalBack">‹ 返回</button><span class="sheettitle">'+(f?'编辑食材':'添加食材')+'</span><span></span></div><input class="field" id="foodName" maxlength="30" placeholder="食材名称" value="'+esc(original)+'"><div class="label">可食用份数（估算）</div><div class="food-quantity-stepper"><button type="button" id="foodQtyDec" aria-label="减少份数">−</button><output id="foodQtyValue">'+(f?Number(f.qty).toFixed(1):'1.0')+'</output><button type="button" id="foodQtyInc" aria-label="增加份数">＋</button></div><div class="statusnote">按家庭用餐习惯估算可吃几份，不需要称重；每人每餐约 0.5 份。</div><div class="actionrow"><button class="action primary" id="foodSave">OK</button>'+(f?'<button class="action danger" id="foodDelete">删除</button>':'')+'</div></section></div>';
 $('modalBack').onclick=()=> $('modalHost').innerHTML='';$('modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')$('modalHost').innerHTML=''};
-$('foodSave').onclick=()=>{const n=$('foodName').value.trim();const qty=foodQty;if(!n)return toast('请输入食材名称');if(!Number.isFinite(qty)||qty<0.5||Math.round(qty*2)!==qty*2)return toast('数量请填写 0.5 及以上的 0.5 倍数');if(state.foods.some(x=>x.name===n&&x.id!==id))return toast('冰箱已有同名食材');if(f){const old=f.name;f.name=n;f.qty=qty;state.dishes.forEach(d=>d.items.forEach(x=>{if(x.food===old)x.food=n}));}else state.foods.push({id:'f'+Date.now(),name:n,qty});$('modalHost').innerHTML='';render();toast('已保存')};
+$('foodSave').onclick=()=>{const n=$('foodName').value.trim();const qty=foodQty;if(!n)return toast('请输入食材名称');if(!Number.isFinite(qty)||qty<0.5||Math.round(qty*2)!==qty*2)return toast('数量请填写 0.5 及以上的 0.5 倍数');if(state.foods.some(x=>x.name===n&&x.id!==id))return toast('冰箱已有同名食材');if(f){const old=f.name;f.name=n;f.qty=qty;state.dishes.forEach(d=>d.items.forEach(x=>{if(x.food===old)x.food=n}));}else state.foods.push({id:'f'+Date.now(),name:n,qty,daysAgo:0});$('modalHost').innerHTML='';render();toast('已保存')};
 if(f)$('foodDelete').onclick=()=>{state.foods=state.foods.filter(x=>x.id!==id);$('modalHost').innerHTML='';render();toast('库存记录已删除，菜品关联保留为缺货')};
 let foodQty=f?Number(f.qty):1;const updateFoodQty=()=>{$('foodQtyValue').textContent=foodQty.toFixed(1)};$('foodQtyDec').onclick=()=>{foodQty=Math.max(.5,Math.round((foodQty-.5)*10)/10);updateFoodQty()};$('foodQtyInc').onclick=()=>{foodQty=Math.round((foodQty+.5)*10)/10;updateFoodQty()};$('foodName').focus()}
 function openDish(id){const d=id?state.dishes.find(x=>x.id===id):null;let dropdownOpen=-1;let draft={name:d?.name||'',items:d?d.items.map(x=>({...x,selected:true})): [{food:'',qty:.5,selected:false}]};
