@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f1f4ef"><title>Fridge V0.8</title>
+<style>
+:root{color-scheme:light;--bg:#f1f4ef;--card:#fff;--green:#245b45;--green2:#e5eee7;--muted:#7b887e;--line:#dce4dc;--red:#d94c45;--amber:#d99a2b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;color:#26352c;background:#e8ede8}button,input,select{font:inherit}button{border:0;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+.phone{width:100%;max-width:430px;height:100dvh;min-height:620px;margin:auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 30px #1c342012;position:relative}
+.status{height:28px;flex:none;padding:7px 22px 0;display:flex;justify-content:space-between;font-size:12px;font-weight:650}
+.topbar{height:62px;flex:none;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:0 16px}
+.brand{text-align:center;font-size:19px;font-weight:750;letter-spacing:2px;color:var(--green)}.brand small{display:block;font-size:10px;letter-spacing:1px;color:var(--muted);font-weight:500;margin-top:2px}
+.iconbtn{width:42px;height:42px;border-radius:14px;background:var(--green2);color:var(--green);font-size:21px;display:grid;place-items:center;position:relative}
+.dotcount{position:absolute;right:-3px;top:-3px;background:var(--red);color:#fff;border-radius:20px;min-width:17px;height:17px;font-size:10px;display:grid;place-items:center;padding:0 4px}
+.split{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 14px 12px;gap:0}
+.panel{height:50%;min-height:0;display:flex;flex-direction:column;padding:12px 5px 10px}
+.panelhead{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin-bottom:8px}
+.panelhead h2{font-size:19px;margin:0;font-weight:750;color:#294b39}.sub{font-size:11px;color:var(--muted)}
+.tagsarea{flex:1;min-height:0;overflow:auto;align-content:flex-start;padding:2px 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:9px}
+.tag{background:var(--green2);color:#285941;border-radius:24px;padding:10px 14px;font-size:15px;line-height:1.25;display:inline-flex;align-items:center;gap:7px;position:relative;max-width:100%}
+.tag .qty{font-size:11px;color:#708078}
+.tag.missing{background:#fcebea;color:#a9413b}
+.tag .red{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;flex:none}
+.addrow{display:flex;justify-content:flex-end;align-items:center;padding-top:5px}
+.addtext{background:transparent;color:var(--green);font-size:13px;padding:7px 10px}
+.roundadd{width:42px;height:42px;border-radius:50%;background:var(--green);color:white;font-size:26px;line-height:1;box-shadow:0 3px 9px #245b4528}
+.splitter{height:2px;background:#c8d6ca;flex:none;position:relative;margin:0 -14px}
+.splitter:after{content:"";position:absolute;width:42px;height:4px;background:#8ca895;border-radius:4px;left:50%;top:-1px;transform:translateX(-50%)}
+.bottomhint{font-size:10px;color:#9aa49b;text-align:center;padding-top:4px}
+.overlay{position:absolute;inset:0;background:#17241dcc;display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:0}
+.sheet{background:#fff;width:100%;max-width:430px;border-radius:24px 24px 0 0;padding:16px 20px calc(22px + env(safe-area-inset-bottom));max-height:86%;overflow:auto;box-shadow:0 -8px 40px #0002}
+.sheethead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.back{background:transparent;color:var(--green);font-size:15px;padding:7px 0}
+.sheettitle{font-size:18px;font-weight:750}
+.field{width:100%;height:46px;border:1px solid var(--line);border-radius:13px;padding:0 13px;background:#f8faf7;color:#27372d;outline:none}
+.field:focus{border-color:#6c9a7d;box-shadow:0 0 0 3px #dcebe0}
+.label{font-size:12px;color:var(--muted);margin:12px 0 7px}
+.actionrow{display:flex;gap:9px;margin-top:16px}
+.action{flex:1;border-radius:13px;height:44px;font-weight:650}
+.primary{background:var(--green);color:white}.secondary{background:var(--green2);color:var(--green)}.danger{background:#fff0ef;color:#b43d38}
+.ingredientrow{background:#f6f8f5;border-radius:14px;padding:10px;margin:9px 0}
+.ingredienttop{display:grid;grid-template-columns:24px minmax(0,1fr) 106px;gap:7px;align-items:center}
+.pickbtn{width:23px;height:23px;border:1.5px solid #a8b9ac;border-radius:50%;background:white;color:white;font-size:13px;padding:0}
+.pickbtn.on{background:var(--green);border-color:var(--green)}
+.select{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:white;color:#2b4435;padding:0 8px;min-width:0;font-size:13px}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:white;border:1px solid var(--line);border-radius:10px;height:40px;padding:0 4px}
+.stepper button{width:28px;height:30px;border-radius:8px;background:var(--green2);color:var(--green);font-size:19px}
+.stepper b{font-size:13px;font-variant-numeric:tabular-nums}
+.customrow{display:flex;gap:8px}.customrow input{flex:1;min-width:0}
+.smallbtn{background:var(--green2);color:var(--green);border-radius:11px;padding:0 13px;font-weight:650}
+.addline{display:flex;gap:8px;margin-top:10px}.addline button{flex:1;height:38px;border-radius:11px;background:#f0f4ef;color:var(--green)}
+.statusnote{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.drawer{position:absolute;inset:0;z-index:12;background:#14231c88;display:flex;justify-content:flex-start}
+.drawerpanel{width:min(86%,360px);height:100%;background:#f7f9f6;padding:calc(24px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));box-shadow:8px 0 30px #0002;overflow:auto}
+.shopitem{display:flex;align-items:center;justify-content:space-between;padding:12px 10px;background:white;border-radius:12px;margin:8px 0}
+.shopitem label{display:flex;align-items:center;gap:9px;font-size:15px}.shopitem input{accent-color:var(--green);width:19px;height:19px}
+.empty{font-size:13px;color:var(--muted);padding:20px 4px;text-align:center}
+.toast{position:absolute;z-index:20;bottom:16px;left:50%;transform:translateX(-50%);background:#263a2e;color:white;border-radius:30px;padding:10px 16px;font-size:12px;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:600px){body{padding:18px 0}.phone{height:min(900px,calc(100dvh - 36px));border:7px solid #26302a;border-radius:42px}.overlay{border-radius:35px}.drawer{border-radius:35px}.sheet{border-radius:24px}}
+</style></head>
+<body><div class="phone" id="app">
+<div class="status"><span>9:41</span><span>●●●　◉　▰</span></div>
+<header class="topbar"><button class="iconbtn" id="shoppingOpen" aria-label="打开采购清单">▤<span class="dotcount" id="shopCount">0</span></button><div class="brand">FRIDGE<small>我们的家 · V0.8</small></div><div></div></header>
+<main class="split">
+<section class="panel" id="fridgePanel"><div class="panelhead"><h2>冰箱食材</h2><span class="sub" id="foodCount"></span></div><div class="tagsarea"><div class="tags" id="foodTags"></div></div><div class="addrow"><button class="addtext" id="addFood">＋ 添加食材</button></div></section>
+<div class="splitter"></div>
+<section class="panel" id="prepPanel"><div class="panelhead"><h2>备餐台</h2><span class="sub" id="dishCount"></span></div><div class="tagsarea"><div class="tags" id="dishTags"></div></div><div class="addrow"><button class="roundadd" id="addDish" aria-label="添加菜品">＋</button></div></section>
+</main>
+<div class="bottomhint">上下区域独立滚动 · 库存份数为家庭估算</div>
+<div id="modalHost"></div><div id="drawerHost"></div><div class="toast" id="toast" hidden></div>
+</div>
+<script>
+(()=>{
+const KEY='fridge-v08-demo';
+const seed={foods:[{id:'f1',name:'土豆',qty:2},{id:'f2',name:'青椒',qty:3},{id:'f3',name:'番茄',qty:2},{id:'f4',name:'生姜',qty:1},{id:'f5',name:'排骨',qty:2},{id:'f6',name:'鸡蛋',qty:8},{id:'f7',name:'虾仁',qty:2},{id:'f8',name:'五花肉',qty:2}],dishes:[{id:'d1',name:'土豆焖牛腩',items:[{food:'土豆',qty:0.5},{food:'牛腩',qty:1}]},{id:'d2',name:'青椒炒肉',items:[{food:'青椒',qty:0.5},{food:'五花肉',qty:0.5}]},{id:'d3',name:'番茄炒蛋',items:[{food:'番茄',qty:0.5},{food:'鸡蛋',qty:0.5}]}],shopping:['牛腩'],reserved:{}};
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch{state=structuredClone(seed)}
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+let toastTimer;
+function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2300)}
+function available(name){return state.foods.find(x=>x.name===name)?.qty||0}
+function need(d){return d.items.filter(x=>x.food).reduce((a,x)=>a+x.qty,0)}
+function missing(d){return d.items.filter(x=>!x.food||available(x.food)<x.qty)}
+function syncShopping(){const required=new Set(state.dishes.flatMap(d=>missing(d).map(x=>x.food).filter(Boolean)));state.shopping=[...new Set([...state.shopping.filter(n=>required.has(n)),...required])]}
+function render(){syncShopping();$('foodCount').textContent=state.foods.length+' 种';$('dishCount').textContent=state.dishes.length+' 道菜';$('shopCount').textContent=state.shopping.length;$('shopCount').hidden=!state.shopping.length;
+$('foodTags').innerHTML=state.foods.map(f=>'<button class="tag" data-food="'+esc(f.id)+'">'+esc(f.name)+' <span class="qty">'+esc(f.qty)+'份</span></button>').join('');
+$('dishTags').innerHTML=state.dishes.map(d=>'<button class="tag '+(missing(d).length?'missing':'')+'" data-dish="'+esc(d.id)+'">'+esc(d.name)+(missing(d).length?'<i class="red"></i>':'')+'</button>').join('');
+save()}
+function openFood(id){const f=id?state.foods.find(x=>x.id===id):null;const original=f?.name||'';$('modalHost').innerHTML='<div class="overlay" id="modalBackdrop"><section class="sheet" role="dialog" aria-modal="true"><div class="sheethead"><button class="back" id="modalBack">‹ 返回</button><span class="sheettitle">'+(f?'编辑食材':'添加食材')+'</span><span></span></div><input class="field" id="foodName" maxlength="30" placeholder="食材名称" value="'+esc(original)+'"><div class="actionrow"><button class="action primary" id="foodSave">OK</button>'+(f?'<button class="action danger" id="foodDelete">删除</button>':'')+'</div></section></div>';
+$('modalBack').onclick=()=> $('modalHost').innerHTML='';$('modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')$('modalHost').innerHTML=''};
+$('foodSave').onclick=()=>{const n=$('foodName').value.trim();if(!n)return toast('请输入食材名称');if(state.foods.some(x=>x.name===n&&x.id!==id))return toast('冰箱已有同名食材');if(f){const old=f.name;f.name=n;state.dishes.forEach(d=>d.items.forEach(x=>{if(x.food===old)x.food=n}));}else state.foods.push({id:'f'+Date.now(),name:n,qty:1});$('modalHost').innerHTML='';render();toast('已保存')};
+if(f)$('foodDelete').onclick=()=>{state.foods=state.foods.filter(x=>x.id!==id);$('modalHost').innerHTML='';render();toast('库存记录已删除，菜品关联保留为缺货')};
+$('foodName').focus()}
+function openDish(id){const d=id?state.dishes.find(x=>x.id===id):null;let draft={name:d?.name||'',items:d?d.items.map(x=>({...x})): [{food:'',qty:.5}]};
+const renderSheet=()=>{$('modalHost').innerHTML='<div class="overlay" id="modalBackdrop"><section class="sheet" role="dialog" aria-modal="true"><div class="sheethead"><button class="back" id="modalBack">‹ 返回</button><span class="sheettitle">'+(d?'编辑菜品':'添加菜品')+'</span><span></span></div><input class="field" id="dishName" maxlength="40" placeholder="输入菜名" value="'+esc(draft.name)+'"><div class="label">食材组成 · 每人每餐约 0.5 份</div><div id="ingredientRows">'+draft.items.map((x,i)=>'<div class="ingredientrow"><div class="ingredienttop"><button class="pickbtn '+(x.food?'on':'')+'" data-pick="'+i+'">'+(x.food?'✓':'')+'</button><select class="select" data-select="'+i+'"><option value="">选择冰箱食材</option>'+state.foods.map(f=>'<option value="'+esc(f.name)+'" '+(x.food===f.name?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select><div class="stepper"><button data-dec="'+i+'">−</button><b>'+Number(x.qty).toFixed(1)+'</b><button data-inc="'+i+'">＋</button></div></div><div class="statusnote">'+(x.food?(available(x.food)>=x.qty?'冰箱可用 '+available(x.food)+' 份':'库存不足 · 需要采购'):'先选择食材')+'</div><div style="text-align:right"><button class="back" data-remove="'+i+'">移除此行</button></div></div>').join('')}</div><div class="customrow"><input class="field" id="customFood" placeholder="没有此食材？输入名称"><button class="smallbtn" id="customAdd">添加</button></div><div class="addline"><button id="rowAdd">＋ 添加食材行</button><button id="rowRemove" '+(draft.items.length<=1?'disabled':'')+'>－ 减少一行</button></div><div class="statusnote">自定义食材若不在冰箱，会自动加入采购清单，并在菜品标签显示红点。取消/返回不保存。</div><div class="actionrow"><button class="action primary" id="dishSave">OK</button>'+(d?'<button class="action secondary" id="dishDone" '+(missing(d).length?'disabled':'')+'>吃完了</button><button class="action danger" id="dishDelete">删除</button>':'')+'</div></section></div>';
+$('modalBack').onclick=()=> $('modalHost').innerHTML='';$('modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')$('modalHost').innerHTML=''};
+$('dishName').oninput=e=>draft.name=e.target.value;
+document.querySelectorAll('[data-select]').forEach(el=>el.onchange=e=>{const i=+el.dataset.select;draft.items[i].food=e.target.value;renderSheet()});
+document.querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>{const i=+el.dataset.pick;draft.items[i].food=draft.items[i].food?'':state.foods[0]?.name||'';renderSheet()});
+document.querySelectorAll('[data-dec]').forEach(el=>el.onclick=()=>{const i=+el.dataset.dec;draft.items[i].qty=Math.max(.5,Math.round((draft.items[i].qty-.5)*10)/10);renderSheet()});
+document.querySelectorAll('[data-inc]').forEach(el=>el.onclick=()=>{const i=+el.dataset.inc;draft.items[i].qty=Math.round((draft.items[i].qty+.5)*10)/10;renderSheet()});
+document.querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{draft.items.splice(+el.dataset.remove,1);if(!draft.items.length)draft.items.push({food:'',qty:.5});renderSheet()});
+$('rowAdd').onclick=()=>{draft.items.push({food:'',qty:.5});renderSheet()};
+$('rowRemove').onclick=()=>{if(draft.items.length>1)draft.items.pop();renderSheet()};
+$('customAdd').onclick=()=>{const n=$('customFood').value.trim();if(!n)return;if(draft.items.some(x=>x.food===n))return toast('这项食材已添加');draft.items.push({food:n,qty:.5});$('customFood').value='';renderSheet();if(!state.foods.some(x=>x.name===n)){if(!state.shopping.includes(n))state.shopping.push(n);toast('冰箱没有 '+n+'，已加入采购清单')}};
+$('dishSave').onclick=()=>{draft.name=$('dishName').value.trim();if(!draft.name)return toast('请输入菜名');draft.items=draft.items.filter(x=>x.food);if(!draft.items.length)return toast('至少添加一种食材');const missingItems=draft.items.filter(x=>available(x.food)<x.qty);if(missingItems.length){missingItems.forEach(x=>{if(!state.shopping.includes(x.food))state.shopping.push(x.food)});}
+if(d){d.name=draft.name;d.items=draft.items}else state.dishes.push({id:'d'+Date.now(),name:draft.name,items:draft.items});$('modalHost').innerHTML='';render();toast(missingItems.length?'菜品已保存，缺货食材已加入采购':'菜品已保存')};
+if(d){$('dishDone').onclick=()=>{if(missing(d).length)return toast('食材不足，暂时不能完成');d.items.forEach(x=>{const f=state.foods.find(f=>f.name===x.food);if(f)f.qty=Math.max(0,Math.round((f.qty-x.qty)*100)/100)});state.dishes=state.dishes.filter(x=>x.id!==id);$('modalHost').innerHTML='';render();toast('已吃完，库存已扣减')};
+$('dishDelete').onclick=()=>{d.items.forEach(x=>{const f=state.foods.find(f=>f.name===x.food);if(f)f.qty=Math.round((f.qty+x.qty)*100)/100});state.dishes=state.dishes.filter(x=>x.id!==id);$('modalHost').innerHTML='';render();toast('菜品已删除，食材已恢复')}}
+};
+renderSheet()}
+function openDrawer(){$('drawerHost').innerHTML='<div class="drawer" id="drawerBackdrop"><section class="drawerpanel"><div class="sheethead"><span class="sheettitle">采购清单</span><button class="back" id="drawerClose">关闭 ✕</button></div><p class="statusnote">缺少或库存不足的菜品食材会自动列入这里。勾选已购买即可按默认充足状态入库。</p>'+(state.shopping.length?state.shopping.map(n=>'<div class="shopitem"><label><input type="checkbox" data-bought="'+esc(n)+'"><span>'+esc(n)+'</span></label><span class="sub">待购买</span></div>').join(''):'<div class="empty">采购清单为空</div>')+'<div class="label">手动添加采购项</div><div class="customrow"><input class="field" id="shopCustom" placeholder="输入采购食材"><button class="smallbtn" id="shopAdd">添加</button></div></section></div>';
+$('drawerClose').onclick=()=> $('drawerHost').innerHTML='';$('drawerBackdrop').onclick=e=>{if(e.target.id==='drawerBackdrop')$('drawerHost').innerHTML=''};
+document.querySelectorAll('[data-bought]').forEach(el=>el.onchange=()=>{if(!el.checked)return;const n=el.dataset.bought;let f=state.foods.find(x=>x.name===n);if(f)f.qty=Math.max(1,f.qty);else state.foods.push({id:'f'+Date.now(),name:n,qty:1});state.shopping=state.shopping.filter(x=>x!==n);render();openDrawer();toast(n+' 已入库，默认 1 份')});
+$('shopAdd').onclick=()=>{const n=$('shopCustom').value.trim();if(!n)return;if(!state.shopping.includes(n))state.shopping.push(n);render();openDrawer()}}
+$('shoppingOpen').onclick=openDrawer;$('addFood').onclick=()=>openFood(null);$('addDish').onclick=()=>openDish(null);
+$('foodTags').onclick=e=>{const b=e.target.closest('[data-food]');if(b)openFood(b.dataset.food)};
+$('dishTags').onclick=e=>{const b=e.target.closest('[data-dish]');if(b)openDish(b.dataset.dish)};
+render();
+})();
+</script></body></html>
