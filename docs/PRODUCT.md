@@ -1,7 +1,22 @@
-# Fridge V0.6 — Interactive Prototype
+# Fridge V0.6 — 交互原型
 
-Approved prototype only; no production development.
+## 当前阶段
 
-Five tabs: 今日、冰箱、餐食、备餐、采购. Preserve first green card-based UI. Weekly planning for two people; dinner can provide next-day lunch. Exact and approximate inventory, recipe quantities, shared allocations without consumption, shopping shortages, purchase receipt, cooking consumption, read-only viewer simulation, local persistence and reset. Vue 3 + TypeScript + Vite; GitHub Pages; fictional data only.
+仅批准交互原型实施，暂不启动正式产品开发。现阶段以家庭自用为主，产品界面及文档使用简体中文，暂不支持多语言。
 
-Acceptance targets AC01–AC14 remain pending implementation and verification. No DevBox changes authorized.
+## 产品范围
+
+- 保留第一版绿色卡片式界面及五个一级导航：今日、冰箱、餐食、备餐、采购。
+- 默认两人用餐，提前规划一周餐食，晚餐可多做并预留次日午餐。
+- 支持精确与模糊库存数量、菜品配方及食材用量。
+- 支持统一食材分配，分配时不扣减实际库存。
+- 支持采购缺口计算、采购确认入库及烹饪确认扣减库存。
+- 模拟单人维护、另一人只读查看，支持本地数据保存及重置。
+
+## 技术方案
+
+采用 Vue 3 + TypeScript + Vite，通过 GitHub Pages 部署。原型仅使用虚构演示数据。
+
+## 验收与授权边界
+
+AC01–AC14 验收目标仍待实施及验证。不授权修改 DevBox 工程。
