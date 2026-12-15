@@ -1,7 +1,7 @@
 name: Fridge 原型部署
 on:
   push:
-    branches: [main]
+    branches: [main, prototype/v0.8]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,21 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npm run build
+      - name: 检查 V0.8 原型脚本
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('public/v08/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script>([\\s\\S]*?)</script>', source)
+          assert len(scripts) == 1, 'V0.8 must contain exactly one inline application script'
+          assert 'fridge-v08-demo' in scripts[0], 'V0.8 storage namespace missing'
+          assert 'reservedFor(d,name)' in scripts[0], 'Recipe reservation logic missing'
+          assert 'data-bought' in scripts[0], 'Purchase interaction missing'
+          Path('/tmp/fridge-v08-check.js').write_text(scripts[0], encoding='utf-8')
+          print('V0.8 static interaction assertions passed')
+          PY
+          node --check /tmp/fridge-v08-check.js
       - name: 组装版本入口
         run: |
           mkdir -p dist/v06
