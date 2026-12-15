@@ -26,7 +26,7 @@ jobs:
           import re
           from pathlib import Path
           source = Path('public/v08/index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script>([\\s\\S]*?)</script>', source)
+          scripts = re.findall(r'<script>([\s\S]*?)</script>', source)
           assert len(scripts) == 1, 'V0.8 must contain exactly one inline application script'
           assert 'fridge-v08-demo' in scripts[0], 'V0.8 storage namespace missing'
           assert 'reservedFor(d,name)' in scripts[0], 'Recipe reservation logic missing'
