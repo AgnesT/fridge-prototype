@@ -48,7 +48,7 @@
 .food-quantity-stepper{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;height:54px;padding:0 10px;background:var(--green2);border:1px solid var(--line);border-radius:14px}.food-quantity-stepper button{width:40px;height:40px;border-radius:12px;background:white;color:var(--green);font-size:26px;line-height:1}.food-quantity-stepper output{flex:1;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
 .stepper button{width:28px;height:30px;border-radius:8px;background:var(--green2);color:var(--green);font-size:19px}
 .stepper b{font-size:13px;font-variant-numeric:tabular-nums}
-.customrow{display:flex;gap:8px}.customrow input{flex:1;min-width:0}
+.customrow{display:flex;gap:8px}.addline+.customrow{margin-top:10px}.customrow input{flex:1;min-width:0}
 .smallbtn{background:var(--green2);color:var(--green);border-radius:11px;padding:0 13px;font-weight:650}
 .addline{display:flex;margin-top:8px}.addline button{width:100%;height:38px;border-radius:11px;background:#f0f4ef;color:var(--green)}
 .statusnote{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
@@ -86,7 +86,7 @@ let toastTimer;
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2300)}
 function available(name){return state.foods.find(x=>x.name===name)?.qty||0}
 function reservedFor(d,name){return (d.reserved||[]).filter(x=>x.food===name).reduce((a,x)=>a+x.qty,0)}
-function missing(d){return d.items.filter(x=>{if(!x.food)return true;const reserved=reservedFor(d,x.food);return reserved>0?reserved<x.qty:available(x.food)<x.qty})}
+function missing(d){return d.items.filter(x=>{if(!x.food)return true;const reserved=reservedFor(d,x.food);return reserved+available(x.food)<x.qty})}
 function syncShopping(){const required=new Set(state.dishes.flatMap(d=>missing(d).map(x=>x.food).filter(Boolean)));state.shopping=[...new Set([...state.shopping.filter(n=>!state.foods.some(f=>f.name===n)),...required])]}
 function render(){syncShopping();$('foodCount').textContent=state.foods.length+' 种';$('dishCount').textContent=state.dishes.length+' 道菜';$('shopCount').textContent=state.shopping.length;$('shopCount').hidden=!state.shopping.length;
 $('foodTags').innerHTML=state.foods.map(f=>{const days=storageDays(f);const ageClass=days<=3?'age-fresh':days<=5?'age-aging':'age-old';return '<button class="tag '+ageClass+'" data-food="'+esc(f.id)+'">'+esc(f.name)+' <span class="qty">'+esc(f.qty)+'份</span></button>'}).join('');
