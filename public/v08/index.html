@@ -89,11 +89,11 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
 let toastTimer;
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2300)}
 function reconcileReservations(){const allocation=allocateInventory(state.dishes,state.foods);for(const dish of state.dishes){const map=allocation.get(dish.id)||new Map();dish.reserved=[...map].filter(([,qty])=>qty>0).map(([food,qty])=>({food,qty}));}return allocation;}
-function available(name){return getPhysicalStock(name,state.foods)}
+function available(name){return getAvailableStock(name,state.dishes,state.foods)}
 function reservedFor(d,name){return (d.reserved||[]).filter(x=>x.food===name).reduce((a,x)=>a+x.qty,0)}
 function missing(d,items=d.items){const candidates=state.dishes.some(x=>x.id===d.id)?state.dishes.map(x=>x.id===d.id?{...x,items}:x):[...state.dishes,{...d,items}];const allocation=allocateInventory(candidates,state.foods).get(d.id)||new Map();return getDishShortages({items},allocation)}
 function syncShopping(){reconcileReservations();state.shopping=getShoppingNeeds(state.dishes,state.foods,state.manualShopping||[])}
-function render(){syncShopping();const visibleFoods=getFridgeFoods(state.foods);$('foodCount').textContent=visibleFoods.length+' 种';$('dishCount').textContent=state.dishes.length+' 道菜';$('shopCount').textContent=state.shopping.length;$('shopCount').hidden=!state.shopping.length;
+function render(){syncShopping();const visibleFoods=getFridgeFoods(state.foods,state.dishes);$('foodCount').textContent=visibleFoods.length+' 种';$('dishCount').textContent=state.dishes.length+' 道菜';$('shopCount').textContent=state.shopping.length;$('shopCount').hidden=!state.shopping.length;
 $('foodTags').innerHTML=visibleFoods.map(f=>{const days=storageDays(f);const ageClass=days<=3?'age-fresh':days<=5?'age-aging':'age-old';return '<button class="tag '+ageClass+'" data-food="'+esc(f.id)+'">'+esc(f.name)+' <span class="qty">'+esc(available(f.name))+'份</span></button>'}).join('');
 $('dishTags').innerHTML=state.dishes.map(d=>'<button class="tag '+(missing(d).length?'missing':'')+'" data-dish="'+esc(d.id)+'">'+esc(d.name)+(missing(d).length?'<i class="red"></i>':'')+'</button>').join('');
 save()}
