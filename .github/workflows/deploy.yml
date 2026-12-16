@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
+      - run: npm test
       - run: npm run build
       - name: 组装版本入口
         run: |
