@@ -58,3 +58,11 @@ test('fridge shows only unreserved available stock', () => {
   assert.equal(getAvailableStock('鸡蛋',dishes,[{name:'鸡蛋',qty:2}]),0);
   assert.equal(getAvailableStock('鸡蛋',dishes,[{name:'鸡蛋',qty:3}]),1);
 });
+
+test('after eating one dish, remaining recipes can recreate a shopping deficit', () => {
+  const dishes=[{id:'a',items:[{food:'青椒',qty:1}]},{id:'b',items:[{food:'青椒',qty:1.5}]}];
+  const foods=[{name:'青椒',qty:2}];
+  assert.equal(consumeDish(dishes[0],dishes,foods).ok,true);
+  assert.equal(foods[0].qty,1);
+  assert.deepEqual(getShoppingNeeds([dishes[1]],foods,[]),['青椒']);
+});
