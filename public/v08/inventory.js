@@ -32,16 +32,20 @@ export function getDishShortages(dish, allocation) {
   return [...demand].filter(([food, qty]) => (allocation.get(food) || 0) + 1e-9 < qty).map(([food, qty]) => ({ food, qty }));
 }
 export function consumeDish(dish, dishes, foods) {
-  const candidates = dishes.some(item => item.id === dish.id) ? dishes.map(item => item.id === dish.id ? dish : item) : [...dishes, dish];
-  const allocation = allocateInventory(candidates, foods).get(dish.id) || new Map();
-  const shortages = getDishShortages(dish, allocation);
-  if (shortages.length) return { ok: false, shortages };
+  // Eating consumes physical stock, not the recipe's current reservation slot.
+  // Other recipes are reallocated after the completed dish is removed.
   const demand = new Map();
-  for (const item of dish.items || []) demand.set(item.food, (demand.get(item.food) || 0) + Math.max(0, Number(item.qty) || 0));
+  for (const item of dish.items || []) {
+    if (!item.food) continue;
+    demand.set(item.food, (demand.get(item.food) || 0) + Math.max(0, Number(item.qty) || 0));
+  }
+  const shortages = [];
   for (const [name, qty] of demand) {
     const food = foods.find(item => item.name === name);
-    if (!food || Number(food.qty) + 1e-9 < qty) return { ok: false, shortages: [{ food: name, qty }] };
+    const stock = Math.max(0, Number(food?.qty) || 0);
+    if (!food || stock + 1e-9 < qty) shortages.push({ food: name, qty: Math.max(0, Math.round((qty - stock) * 100) / 100) });
   }
+  if (shortages.length) return { ok: false, shortages };
   for (const [name, qty] of demand) {
     const food = foods.find(item => item.name === name);
     food.qty = Math.round((Number(food.qty) - qty) * 100) / 100;
