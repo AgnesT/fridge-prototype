@@ -37,7 +37,7 @@ test('manual shopping entries survive derived shopping recalculation', () => {
 });
 
 test('consume is atomic: insufficient stock changes nothing', () => {
-  const dishes=[{id:'a',items:[{food:'辣椒',qty:2}]},{id:'b',items:[{food:'辣椒',qty:1}]}];
+  const dishes=[{id:'a',items:[{food:'辣椒',qty:2}]},{id:'b',items:[{food:'辣椒',qty:3}]}];
   const foods=[{name:'辣椒',qty:2.5}];
   const result=consumeDish(dishes[1],dishes,foods);
   assert.equal(result.ok,false);
@@ -96,14 +96,17 @@ test('purchasing one missing portion updates visible physical inventory from fou
   assert.deepEqual(getShoppingNeeds(dishes,foods,[]),[]);
   assert.equal(getDishShortages(dishes[0],allocateInventory(dishes,foods).get('a')).length,0);
 });
-test('purchasing a missing ingredient creates visible fridge inventory', () => {
+test('purchased stock is physically added but hidden when fully reserved by a recipe', () => {
   const foods=[];
   const dishes=[{id:'a',items:[{food:'大辣椒',qty:5}]}];
   const add=getRestockAmount('大辣椒',dishes,foods);
   assert.equal(add,5);
   foods.push({name:'大辣椒',qty:add});
   assert.equal(getPhysicalStock('大辣椒',foods),5);
-  assert.deepEqual(getFridgeFoods(foods,dishes).map(food=>food.name),['大辣椒']);
+  assert.equal(getAvailableStock('大辣椒',dishes,foods),0);
+  assert.deepEqual(getFridgeFoods(foods,dishes),[]);
+  assert.equal(getDishShortages(dishes[0],allocateInventory(dishes,foods).get('a')).length,0);
+  assert.deepEqual(getShoppingNeeds(dishes,foods,[]),[]);
 });
 
 test('eating a recipe consumes its quantity and leaves the correct fridge remainder', () => {
