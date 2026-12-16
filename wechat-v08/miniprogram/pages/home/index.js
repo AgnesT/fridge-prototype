@@ -1,0 +1,107 @@
+const I = require('../../lib/inventory');
+const KEY = 'fridge-v08-wechat-1';
+const copy = value => JSON.parse(JSON.stringify(value));
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+Page({
+  data: { foods: [], dishes: [], shopping: [], modal: '', drawer: false, draft: {}, custom: '', shopName: '', options: [] },
+  onLoad() {
+    try { this.state = wx.getStorageSync(KEY) || { foods: [], dishes: [], manualShopping: [] }; }
+    catch (_) { this.state = { foods: [], dishes: [], manualShopping: [] }; }
+    this.refresh();
+  },
+  notify(title) { wx.showToast({ title, icon: 'none' }); },
+  refresh() {
+    const s = this.state;
+    const allocation = I.allocateInventory(s.dishes, s.foods);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const foods = I.getFridgeFoods(s.foods, s.dishes).map(f => {
+      const date = new Date(f.createdAt); date.setHours(0, 0, 0, 0);
+      const days = Math.max(0, Math.round((today - date) / 86400000));
+      return { ...f, available: I.getAvailableStock(f.name, s.dishes, s.foods), age: days <= 3 ? 'fresh' : days <= 5 ? 'aging' : 'old' };
+    });
+    const dishes = s.dishes.map(d => ({ ...d, missing: I.getDishShortages(d, allocation.get(d.id)).length > 0 }));
+    const shopping = I.getShoppingNeeds(s.dishes, s.foods, s.manualShopping);
+    this.setData({ foods, dishes, shopping, options: s.foods.map(f => f.name) });
+    try { wx.setStorageSync(KEY, s); } catch (_) { this.notify('保存失败，请检查设备存储空间'); }
+  },
+  openDrawer() { this.setData({ drawer: true }); },
+  closeDrawer() { this.setData({ drawer: false }); },
+  close() { this.setData({ modal: '', custom: '' }); },
+  noop() {},
+  openFood(e) {
+    const f = this.state.foods.find(x => x.id === e.currentTarget.dataset.id);
+    this.setData({ modal: 'food', draft: f ? { ...copy(f), qty: I.getAvailableStock(f.name, this.state.dishes, this.state.foods) } : { name: '', qty: 1 } });
+  },
+  inputName(e) { this.setData({ 'draft.name': e.detail.value }); },
+  foodStep(e) { this.setData({ 'draft.qty': Math.max(0, this.data.draft.qty + Number(e.currentTarget.dataset.delta)) }); },
+  saveFood() {
+    const draft = this.data.draft, name = draft.name.trim();
+    if (!name) return this.notify('请输入食材名称');
+    if (this.state.foods.some(f => f.name === name && f.id !== draft.id)) return this.notify('冰箱已有同名食材');
+    const f = this.state.foods.find(x => x.id === draft.id);
+    if (f) {
+      const reserved = this.state.dishes.reduce((sum, d) => sum + (I.allocateInventory(this.state.dishes, this.state.foods).get(d.id).get(f.name) || 0), 0);
+      const old = f.name; f.name = name; f.qty = draft.qty + reserved;
+      this.state.dishes.forEach(d => d.items.forEach(x => { if (x.food === old) x.food = name; }));
+    } else this.state.foods.push({ id: id(), name, qty: draft.qty, createdAt: new Date().toISOString() });
+    this.close(); this.refresh();
+  },
+  deleteFood() { this.state.foods = this.state.foods.filter(f => f.id !== this.data.draft.id); this.close(); this.refresh(); },
+  openDish(e) {
+    const d = this.state.dishes.find(x => x.id === e.currentTarget.dataset.id);
+    this.setData({ modal: 'dish', draft: d ? { ...copy(d), items: d.items.map(x => ({ ...x, selected: true })) } : { name: '', items: [{ food: '', qty: .5, selected: false }] }, custom: '' });
+  },
+  rowAdd() { this.setData({ 'draft.items': [...this.data.draft.items, { food: '', qty: .5, selected: false }] }); },
+  rowRemove(e) {
+    const items = copy(this.data.draft.items); items.splice(Number(e.currentTarget.dataset.index), 1);
+    this.setData({ 'draft.items': items.length ? items : [{ food: '', qty: .5, selected: false }] });
+  },
+  selectFood(e) {
+    const index = Number(e.currentTarget.dataset.index), food = this.data.options[Number(e.detail.value)];
+    if (this.data.draft.items.some((x, i) => i !== index && x.food === food)) return this.notify('这项食材已添加');
+    this.setData({ [`draft.items[${index}].food`]: food, [`draft.items[${index}].selected`]: true });
+  },
+  toggleRow(e) { const i = Number(e.currentTarget.dataset.index); this.setData({ [`draft.items[${i}].selected`]: !this.data.draft.items[i].selected }); },
+  rowStep(e) {
+    const i = Number(e.currentTarget.dataset.index);
+    this.setData({ [`draft.items[${i}].qty`]: Math.max(.5, this.data.draft.items[i].qty + Number(e.currentTarget.dataset.delta)) });
+  },
+  inputCustom(e) { this.setData({ custom: e.detail.value }); },
+  customAdd() {
+    const food = this.data.custom.trim(); if (!food) return;
+    if (this.data.draft.items.some(x => x.food === food)) return this.notify('这项食材已添加');
+    this.setData({ 'draft.items': [...this.data.draft.items, { food, qty: .5, selected: true }], custom: '' });
+  },
+  validDish() {
+    const draft = this.data.draft, name = draft.name.trim();
+    const items = draft.items.filter(x => x.selected && x.food).map(x => ({ food: x.food, qty: x.qty }));
+    if (!name || !items.length) { this.notify(!name ? '请输入菜名' : '至少选择一种食材'); return null; }
+    return { id: draft.id || id(), name, items };
+  },
+  saveDish() {
+    const dish = this.validDish(); if (!dish) return;
+    const i = this.state.dishes.findIndex(x => x.id === dish.id);
+    if (i < 0) this.state.dishes.push(dish); else this.state.dishes[i] = dish;
+    this.close(); this.refresh();
+  },
+  deleteDish() { this.state.dishes = this.state.dishes.filter(d => d.id !== this.data.draft.id); this.close(); this.refresh(); },
+  doneDish() {
+    const dish = this.validDish(); if (!dish) return;
+    const result = I.consumeDish(dish, this.state.dishes, this.state.foods);
+    if (!result.ok) return this.notify('库存不足，不能标记吃完');
+    this.state.dishes = this.state.dishes.filter(d => d.id !== dish.id); this.close(); this.refresh();
+  },
+  inputShop(e) { this.setData({ shopName: e.detail.value }); },
+  addShopping() {
+    const name = this.data.shopName.trim(); if (!name) return;
+    if (!this.state.manualShopping.includes(name)) this.state.manualShopping.push(name);
+    this.setData({ shopName: '' }); this.refresh();
+  },
+  buy(e) {
+    const name = e.currentTarget.dataset.name;
+    const qty = I.getRestockAmount(name, this.state.dishes, this.state.foods);
+    const f = this.state.foods.find(x => x.name === name);
+    if (qty > 0) { if (f) f.qty += qty; else this.state.foods.push({ id: id(), name, qty, createdAt: new Date().toISOString() }); }
+    this.state.manualShopping = this.state.manualShopping.filter(x => x !== name); this.refresh();
+  }
+});
