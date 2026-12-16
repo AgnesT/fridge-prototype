@@ -14,6 +14,12 @@ export function allocateInventory(dishes, foods) {
   }
   return allocations;
 }
+export function getAvailableStock(name, dishes, foods) {
+  const total = Math.max(0, Number(foods.find(food => food.name === name)?.qty) || 0);
+  const allocations = allocateInventory(dishes, foods);
+  const reserved = [...allocations.values()].reduce((sum, perFood) => sum + (perFood.get(name) || 0), 0);
+  return Math.max(0, total - reserved);
+}
 export function getDishShortages(dish, allocation) {
   const demand = new Map();
   for (const item of dish.items || []) demand.set(item.food, (demand.get(item.food) || 0) + Math.max(0, Number(item.qty) || 0));
