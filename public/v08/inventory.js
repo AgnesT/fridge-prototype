@@ -14,6 +14,12 @@ export function allocateInventory(dishes, foods) {
   }
   return allocations;
 }
+export function getPhysicalStock(name, foods) {
+  return Math.max(0, Number(foods.find(food => food.name === name)?.qty) || 0);
+}
+export function getFridgeFoods(foods) {
+  return foods.filter(food => getPhysicalStock(food.name, foods) > 0);
+}
 export function getAvailableStock(name, dishes, foods) {
   const total = Math.max(0, Number(foods.find(food => food.name === name)?.qty) || 0);
   const allocations = allocateInventory(dishes, foods);
