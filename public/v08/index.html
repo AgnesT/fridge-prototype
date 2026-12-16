@@ -72,7 +72,7 @@
 <div id="modalHost"></div><div id="drawerHost"></div><div class="toast" id="toast" hidden></div>
 </div>
 <script type="module">
-import { allocateInventory, getShoppingNeeds, getRestockAmount, getDishShortages, consumeDish, getPhysicalStock, getFridgeFoods } from './inventory.js';
+import { allocateInventory, getShoppingNeeds, getRestockAmount, getDishShortages, consumeDish, getAvailableStock, getFridgeFoods } from './inventory.js';
 (()=>{
 const KEY='fridge-v08-demo';
 const seed={foods:[{id:'f1',name:'土豆',qty:2,daysAgo:1},{id:'f2',name:'青椒',qty:3,daysAgo:2},{id:'f3',name:'番茄',qty:2,daysAgo:4},{id:'f4',name:'生姜',qty:1,daysAgo:6},{id:'f5',name:'排骨',qty:2,daysAgo:8},{id:'f6',name:'鸡蛋',qty:8,daysAgo:3},{id:'f7',name:'虾仁',qty:2,daysAgo:5},{id:'f8',name:'五花肉',qty:2,daysAgo:7}],dishes:[{id:'d1',name:'土豆焖牛腩',items:[{food:'土豆',qty:0.5},{food:'牛腩',qty:1}]},{id:'d2',name:'青椒炒肉',items:[{food:'青椒',qty:0.5},{food:'五花肉',qty:0.5}]},{id:'d3',name:'番茄炒蛋',items:[{food:'番茄',qty:0.5},{food:'鸡蛋',qty:0.5}]}],shopping:['牛腩'],reserved:{}};
