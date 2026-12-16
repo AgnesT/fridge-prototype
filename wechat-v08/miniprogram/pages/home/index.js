@@ -50,28 +50,39 @@ Page({
   openDish(e) {
     const d = this.state.dishes.find(x => x.id === e.currentTarget.dataset.id);
     this.setData({ modal: 'dish', draft: d ? { ...copy(d), items: d.items.map(x => ({ ...x, selected: true })) } : { name: '', items: [{ food: '', qty: .5, selected: false }] }, custom: '' });
+   this.updateIngredientStock(); },
+  updateIngredientStock() {
+    const draft = this.data.draft;
+    if (this.data.modal !== 'dish') return;
+    const others = this.state.dishes.filter(d => d.id !== draft.id);
+    const items = draft.items.map(item => {
+      const available = item.food ? I.getAvailableStock(item.food, others, this.state.foods) : 0;
+      return { ...item, available, shortage: item.selected && item.food ? Math.max(0, item.qty - available) : 0 };
+    });
+    const optionLabels = this.state.foods.map(f => f.name + ' · 可用 ' + I.getAvailableStock(f.name, others, this.state.foods) + ' 份');
+    this.setData({ 'draft.items': items, optionLabels });
   },
-  rowAdd() { this.setData({ 'draft.items': [...this.data.draft.items, { food: '', qty: .5, selected: false }] }); },
+  rowAdd() { this.setData({ 'draft.items': [...this.data.draft.items, { food: '', qty: .5, selected: false }] });  this.updateIngredientStock(); },
   rowRemove(e) {
     const items = copy(this.data.draft.items); items.splice(Number(e.currentTarget.dataset.index), 1);
     this.setData({ 'draft.items': items.length ? items : [{ food: '', qty: .5, selected: false }] });
-  },
+   this.updateIngredientStock(); },
   selectFood(e) {
     const index = Number(e.currentTarget.dataset.index), food = this.data.options[Number(e.detail.value)];
     if (this.data.draft.items.some((x, i) => i !== index && x.food === food)) return this.notify('这项食材已添加');
     this.setData({ [`draft.items[${index}].food`]: food, [`draft.items[${index}].selected`]: true });
-  },
-  toggleRow(e) { const i = Number(e.currentTarget.dataset.index); this.setData({ [`draft.items[${i}].selected`]: !this.data.draft.items[i].selected }); },
+   this.updateIngredientStock(); },
+  toggleRow(e) { const i = Number(e.currentTarget.dataset.index); this.setData({ [`draft.items[${i}].selected`]: !this.data.draft.items[i].selected });  this.updateIngredientStock(); },
   rowStep(e) {
     const i = Number(e.currentTarget.dataset.index);
     this.setData({ [`draft.items[${i}].qty`]: Math.max(.5, this.data.draft.items[i].qty + Number(e.currentTarget.dataset.delta)) });
-  },
+   this.updateIngredientStock(); },
   inputCustom(e) { this.setData({ custom: e.detail.value }); },
   customAdd() {
     const food = this.data.custom.trim(); if (!food) return;
     if (this.data.draft.items.some(x => x.food === food)) return this.notify('这项食材已添加');
     this.setData({ 'draft.items': [...this.data.draft.items, { food, qty: .5, selected: true }], custom: '' });
-  },
+   this.updateIngredientStock(); },
   validDish() {
     const draft = this.data.draft, name = draft.name.trim();
     const items = draft.items.filter(x => x.selected && x.food).map(x => ({ food: x.food, qty: x.qty }));
