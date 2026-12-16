@@ -11,3 +11,30 @@ page{background:#f1f4ef;color:#26352c;font-family:-apple-system,sans-serif}butto
 .ingredient-status{flex:1;min-width:0;color:#7b887e;font-size:12px;line-height:18px;overflow-wrap:break-word}
 .ingredient-status.is-short{color:#b43d38}
 .ingredient-meta .remove{flex:0 0 auto;margin:0;padding:0 2px;white-space:nowrap;line-height:30px}
+
+/* V0.8 parity: inline selector, bounded list and matched bottom sheets. */
+button[disabled]{opacity:.4}
+.basket{width:42px;height:42px;line-height:42px;padding:0;border-radius:14px}
+.brand{font-size:17px;left:74px;right:18px}
+.tag{max-width:100%;padding:10px 14px;line-height:19px;white-space:normal;text-align:left;box-sizing:border-box}
+.divider{position:relative;margin:0 -18px}
+.divider::after{content:"";position:absolute;width:42px;height:4px;background:#8ca895;border-radius:4px;left:50%;top:-1px;transform:translateX(-50%)}
+.prep-panel .area{box-sizing:border-box;padding-bottom:82px}
+.prep-panel .round{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);margin:0}
+.sheetcontent{max-height:calc(86vh - 72px - env(safe-area-inset-bottom))}
+.sheet .heading{display:grid;grid-template-columns:88px minmax(0,1fr) 88px;min-height:44px;margin-bottom:14px}
+.sheet .heading>text{text-align:center;font-size:18px;white-space:nowrap}
+.back{font-size:17px;font-weight:600;text-align:left;padding:0 8px;white-space:nowrap}
+.sheet .field{width:100%}
+.ingredient .row{align-items:center}
+.select-trigger{flex:1;min-width:0;height:42px;display:flex;align-items:center;gap:8px;padding:0 11px;background:#fff;border:1px solid #dce4dc;border-radius:11px;color:#2b4435;text-align:left;font-size:14px}
+.select-trigger .food-name{flex:1;min-width:0}
+.chevron{flex:none;width:7px;height:7px;border-right:1.7px solid #728078;border-bottom:1.7px solid #728078;transform:rotate(45deg);margin:0 2px 4px}
+.chevron.open{transform:rotate(225deg);margin-top:6px}
+.food-options{margin:6px 0 0 31px;border:1px solid #dce4dc;border-radius:13px;padding:5px;background:#fff}
+.options-title{padding:7px 10px;font-size:12px;color:#849087}
+.options-scroll{height:180px;max-height:28vh}
+.food-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:8px 10px;line-height:20px;border-radius:9px;background:white;font-size:14px;color:#2b4435;text-align:left}
+.food-option>text:first-child{flex:1;min-width:0;overflow-wrap:break-word}
+.option-detail{flex:none;font-size:11px;color:#7b887e}
+.option-chosen{background:#eaf1eb;color:#205c45;font-weight:600}
