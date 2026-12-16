@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocateInventory, getDishShortages, getShoppingNeeds, getRestockAmount, consumeDish } from '../public/v08/inventory.js';
+import { allocateInventory, getDishShortages, getShoppingNeeds, getRestockAmount, consumeDish, getAvailableStock } from '../public/v08/inventory.js';
 
 test('allocates one shared stock pool across dishes in order', () => {
   const foods=[{name:'大辣椒',qty:2}];
@@ -51,4 +51,10 @@ test('consuming an available dish deducts from the shared pool for all remaining
   assert.equal(foods[0].qty,1.5);
   const remaining=allocateInventory([dishes[1]],foods);
   assert.equal(getDishShortages(dishes[1],remaining.get('b')).length,0);
+});
+
+test('fridge shows only unreserved available stock', () => {
+  const dishes=[{id:'a',items:[{food:'鸡蛋',qty:2}]}];
+  assert.equal(getAvailableStock('鸡蛋',dishes,[{name:'鸡蛋',qty:2}]),0);
+  assert.equal(getAvailableStock('鸡蛋',dishes,[{name:'鸡蛋',qty:3}]),1);
 });
