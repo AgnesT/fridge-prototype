@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocateInventory, getDishShortages, getShoppingNeeds, getRestockAmount } from '../public/v08/inventory.js';
+import { allocateInventory, getDishShortages, getShoppingNeeds, getRestockAmount, consumeDish } from '../public/v08/inventory.js';
 
 test('allocates one shared stock pool across dishes in order', () => {
   const foods=[{name:'大辣椒',qty:2}];
@@ -34,4 +34,21 @@ test('a zero-stock food is still a shopping need when recipes require it', () =>
 });
 test('manual shopping entries survive derived shopping recalculation', () => {
   assert.deepEqual(getShoppingNeeds([],[],['纸巾']),['纸巾']);
+});
+
+test('consume is atomic: insufficient stock changes nothing', () => {
+  const dishes=[{id:'a',items:[{food:'辣椒',qty:2}]},{id:'b',items:[{food:'辣椒',qty:1}]}];
+  const foods=[{name:'辣椒',qty:2.5}];
+  const result=consumeDish(dishes[1],dishes,foods);
+  assert.equal(result.ok,false);
+  assert.equal(foods[0].qty,2.5);
+});
+test('consuming an available dish deducts from the shared pool for all remaining dishes', () => {
+  const dishes=[{id:'a',items:[{food:'土豆',qty:1}]},{id:'b',items:[{food:'土豆',qty:1.5}]}];
+  const foods=[{name:'土豆',qty:2.5}];
+  const result=consumeDish(dishes[0],dishes,foods);
+  assert.equal(result.ok,true);
+  assert.equal(foods[0].qty,1.5);
+  const remaining=allocateInventory([dishes[1]],foods);
+  assert.equal(getDishShortages(dishes[1],remaining.get('b')).length,0);
 });
