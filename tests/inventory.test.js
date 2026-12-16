@@ -67,12 +67,24 @@ test('after eating one dish, remaining recipes can recreate a shopping deficit',
   assert.deepEqual(getShoppingNeeds([dishes[1]],foods,[]),['青椒']);
 });
 
-test('physical stock remains visible even when fully reserved by recipes', () => {
-  const foods=[{name:'大辣椒',qty:5}];
-  const dishes=[{id:'a',items:[{food:'大辣椒',qty:5}]}];
+test('fridge displays remaining stock after recipe reservations', () => {
+  const foods=[{name:'大辣椒',qty:5.5}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:4.5}]}];
+  assert.equal(getPhysicalStock('大辣椒',foods),5.5);
+  assert.equal(getAvailableStock('大辣椒',dishes,foods),1);
+  assert.deepEqual(getFridgeFoods(foods,dishes).map(food=>food.name),['大辣椒']);
+});
+test('fridge hides an ingredient when all physical stock is reserved', () => {
+  const foods=[{name:'大辣椒',qty:4.5}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:4.5}]}];
   assert.equal(getAvailableStock('大辣椒',dishes,foods),0);
-  assert.equal(getPhysicalStock('大辣椒',foods),5);
-  assert.deepEqual(getFridgeFoods(foods).map(food=>[food.name,food.qty]),[['大辣椒',5]]);
+  assert.deepEqual(getFridgeFoods(foods,dishes),[]);
+});
+test('deleting a recipe releases reserved stock back to fridge availability', () => {
+  const foods=[{name:'大辣椒',qty:5.5}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:4.5}]}];
+  assert.equal(getAvailableStock('大辣椒',dishes,foods),1);
+  assert.equal(getAvailableStock('大辣椒',[],foods),5.5);
 });
 test('purchasing one missing portion updates visible physical inventory from four to five', () => {
   const foods=[{name:'大辣椒',qty:4}];
@@ -91,5 +103,5 @@ test('purchasing a missing ingredient creates visible fridge inventory', () => {
   assert.equal(add,5);
   foods.push({name:'大辣椒',qty:add});
   assert.equal(getPhysicalStock('大辣椒',foods),5);
-  assert.deepEqual(getFridgeFoods(foods).map(food=>food.name),['大辣椒']);
+  assert.deepEqual(getFridgeFoods(foods,dishes).map(food=>food.name),['大辣椒']);
 });
