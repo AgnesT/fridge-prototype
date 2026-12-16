@@ -1,1 +1,37 @@
-{"description":"Fridge V0.8 微信适配","appid":"touristappid","projectname":"fridge-v08-wechat","miniprogramRoot":"miniprogram/","compileType":"miniprogram","setting":{"es6":true,"enhance":true,"minified":true}}
+{
+  "description": "Fridge V0.8 微信适配",
+  "appid": "wx3aafe9d6322415a0",
+  "projectname": "fridge-v08-wechat",
+  "miniprogramRoot": "miniprogram/",
+  "compileType": "miniprogram",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "minified": true,
+    "postcss": false,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "swc": false,
+    "disableSWC": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "editorSetting": {}
+}

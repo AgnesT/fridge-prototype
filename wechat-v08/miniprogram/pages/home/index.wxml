@@ -1,5 +1,5 @@
 <view class="screen">
-  <view class="top"><button class="basket" bindtap="openDrawer">▤<text wx:if="{{shopping.length}}" class="badge">{{shopping.length}}</text></button><view class="brand">冰箱有谱</view></view>
+  <view class="top"><button class="basket" bindtap="openDrawer">▤<text wx:if="{{shopping.length}}" class="badge">{{shopping.length}}</text></button><view class="brand">好好吃饭，慢慢生活</view></view>
   <view class="split">
     <view class="panel"><view class="heading"><text>冰箱食材</text><text class="muted">{{foods.length}} 种</text></view>
       <scroll-view scroll-y class="area"><view class="tags"><button wx:for="{{foods}}" wx:key="id" class="tag {{item.age}}" data-id="{{item.id}}" bindtap="openFood">{{item.name}} <text class="qty">{{item.available}}份</text></button></view><view wx:if="{{!foods.length}}" class="empty">点下方添加家中食材</view></scroll-view>
