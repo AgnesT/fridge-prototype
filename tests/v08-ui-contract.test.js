@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 test('V0.8 UI imports every inventory helper it calls', async () => {
   const html=await readFile(new URL('../public/v08/index.html', import.meta.url),'utf8');
-  const importLine=html.match(/import \{([^}]+)\} from '\.\/inventory\.js';/);
+  const importLine=html.match(/import \{([^}]+)\} from '\.\/inventory\.js(?:\?[^']+)?';/);
   assert.ok(importLine,'inventory module import must exist');
   const imported=new Set(importLine[1].split(',').map(name=>name.trim()));
   assert.ok(imported.has('getAvailableStock'),'getAvailableStock must be imported');
@@ -12,3 +12,4 @@ test('V0.8 UI imports every inventory helper it calls', async () => {
   assert.ok(imported.has('consumeDish'),'consumeDish must be imported');
   assert.match(html,/const result=consumeDish\(\{\.\.\.d,items:nextItems\},state\.dishes,state\.foods\)/);
 });
+
