@@ -69,5 +69,5 @@ function getRestockAmount(name, dishes, foods) {
   return demand > 0 ? Math.max(0, Math.round((demand - stock) * 100) / 100) : 1;
 }
 
-module.exports = {allocateInventory,getPhysicalStock,getFridgeFoods,getAvailableStock,getDishShortages,consumeDish,getShoppingNeeds,getRestockAmount};
+module.exports = { allocateInventory, getPhysicalStock, getFridgeFoods, getAvailableStock, getDishShortages, consumeDish, getShoppingNeeds, getRestockAmount };
 

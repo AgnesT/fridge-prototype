@@ -27,7 +27,7 @@ Page({
   openDrawer() { this.setData({ drawer: true }); },
   closeDrawer() { this.setData({ drawer: false }); },
   close() { this.setData({ modal: '', custom: '' }); },
-  noop() {},
+  noop() { },
   openFood(e) {
     const f = this.state.foods.find(x => x.id === e.currentTarget.dataset.id);
     this.setData({ modal: 'food', draft: f ? { ...copy(f), qty: I.getAvailableStock(f.name, this.state.dishes, this.state.foods) } : { name: '', qty: 1 } });
