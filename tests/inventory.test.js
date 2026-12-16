@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { allocateInventory, getDishShortages, getShoppingNeeds, getRestockAmount } from '../public/v08/inventory.js';
+
+test('allocates one shared stock pool across dishes in order', () => {
+  const foods=[{name:'大辣椒',qty:2}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:1.5}]},{id:'b',items:[{food:'大辣椒',qty:2}]},{id:'c',items:[{food:'大辣椒',qty:1}]}];
+  const a=allocateInventory(dishes,foods);
+  assert.equal(a.get('a').get('大辣椒'),1.5);
+  assert.equal(a.get('b').get('大辣椒'),0.5);
+  assert.equal(a.get('c').get('大辣椒'),0);
+  assert.equal(getDishShortages(dishes[0],a.get('a')).length,0);
+  assert.equal(getDishShortages(dishes[1],a.get('b')).length,1);
+});
+test('shopping uses aggregate demand, not a default one portion', () => {
+  const dishes=[{id:'a',items:[{food:'辣椒',qty:5}]},{id:'b',items:[{food:'辣椒',qty:2.5}]}];
+  const foods=[{name:'辣椒',qty:2}];
+  assert.deepEqual(getShoppingNeeds(dishes,foods,[]),['辣椒']);
+  assert.equal(getRestockAmount('辣椒',dishes,foods),5.5);
+});
+test('restock removes deficit and makes all planned dishes available', () => {
+  const dishes=[{id:'a',items:[{food:'牛腩',qty:1.5}]},{id:'b',items:[{food:'牛腩',qty:2}]}];
+  const foods=[{name:'牛腩',qty:0}];
+  const add=getRestockAmount('牛腩',dishes,foods);
+  foods[0].qty+=add;
+  const allocation=allocateInventory(dishes,foods);
+  assert.equal(getDishShortages(dishes[0],allocation.get('a')).length,0);
+  assert.equal(getDishShortages(dishes[1],allocation.get('b')).length,0);
+  assert.deepEqual(getShoppingNeeds(dishes,foods,[]),[]);
+});
+test('a zero-stock food is still a shopping need when recipes require it', () => {
+  const dishes=[{id:'a',items:[{food:'番茄',qty:1}]}];
+  assert.deepEqual(getShoppingNeeds(dishes,[{name:'番茄',qty:0}],[]),['番茄']);
+});
+test('manual shopping entries survive derived shopping recalculation', () => {
+  assert.deepEqual(getShoppingNeeds([],[],['纸巾']),['纸巾']);
+});
