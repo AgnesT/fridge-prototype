@@ -72,7 +72,7 @@
 <div id="modalHost"></div><div id="drawerHost"></div><div class="toast" id="toast" hidden></div>
 </div>
 <script type="module">
-import { allocateInventory, getShoppingNeeds, getRestockAmount, getDishShortages, consumeDish } from './inventory.js';
+import { allocateInventory, getShoppingNeeds, getRestockAmount, getDishShortages, consumeDish, getAvailableStock } from './inventory.js';
 (()=>{
 const KEY='fridge-v08-demo';
 const seed={foods:[{id:'f1',name:'土豆',qty:2,daysAgo:1},{id:'f2',name:'青椒',qty:3,daysAgo:2},{id:'f3',name:'番茄',qty:2,daysAgo:4},{id:'f4',name:'生姜',qty:1,daysAgo:6},{id:'f5',name:'排骨',qty:2,daysAgo:8},{id:'f6',name:'鸡蛋',qty:8,daysAgo:3},{id:'f7',name:'虾仁',qty:2,daysAgo:5},{id:'f8',name:'五花肉',qty:2,daysAgo:7}],dishes:[{id:'d1',name:'土豆焖牛腩',items:[{food:'土豆',qty:0.5},{food:'牛腩',qty:1}]},{id:'d2',name:'青椒炒肉',items:[{food:'青椒',qty:0.5},{food:'五花肉',qty:0.5}]},{id:'d3',name:'番茄炒蛋',items:[{food:'番茄',qty:0.5},{food:'鸡蛋',qty:0.5}]}],shopping:['牛腩'],reserved:{}};
@@ -89,12 +89,12 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
 let toastTimer;
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2300)}
 function reconcileReservations(){const allocation=allocateInventory(state.dishes,state.foods);for(const dish of state.dishes){const map=allocation.get(dish.id)||new Map();dish.reserved=[...map].filter(([,qty])=>qty>0).map(([food,qty])=>({food,qty}));}return allocation;}
-function available(name){const stock=state.foods.find(x=>x.name===name)?.qty||0;const reserved=state.dishes.reduce((sum,d)=>sum+(d.reserved||[]).filter(x=>x.food===name).reduce((a,x)=>a+x.qty,0),0);return Math.max(0,stock-reserved)}
+function available(name){return getAvailableStock(name,state.dishes,state.foods)}
 function reservedFor(d,name){return (d.reserved||[]).filter(x=>x.food===name).reduce((a,x)=>a+x.qty,0)}
 function missing(d,items=d.items){const candidates=state.dishes.some(x=>x.id===d.id)?state.dishes.map(x=>x.id===d.id?{...x,items}:x):[...state.dishes,{...d,items}];const allocation=allocateInventory(candidates,state.foods).get(d.id)||new Map();return getDishShortages({items},allocation)}
 function syncShopping(){reconcileReservations();state.shopping=getShoppingNeeds(state.dishes,state.foods,state.manualShopping||[])}
-function render(){syncShopping();$('foodCount').textContent=state.foods.length+' 种';$('dishCount').textContent=state.dishes.length+' 道菜';$('shopCount').textContent=state.shopping.length;$('shopCount').hidden=!state.shopping.length;
-$('foodTags').innerHTML=state.foods.filter(f=>Number(f.qty)>0).map(f=>{const days=storageDays(f);const ageClass=days<=3?'age-fresh':days<=5?'age-aging':'age-old';return '<button class="tag '+ageClass+'" data-food="'+esc(f.id)+'">'+esc(f.name)+' <span class="qty">'+esc(f.qty)+'份</span></button>'}).join('');
+function render(){syncShopping();const visibleFoods=state.foods.filter(f=>available(f.name)>0);$('foodCount').textContent=visibleFoods.length+' 种';$('dishCount').textContent=state.dishes.length+' 道菜';$('shopCount').textContent=state.shopping.length;$('shopCount').hidden=!state.shopping.length;
+$('foodTags').innerHTML=visibleFoods.map(f=>{const days=storageDays(f);const ageClass=days<=3?'age-fresh':days<=5?'age-aging':'age-old';return '<button class="tag '+ageClass+'" data-food="'+esc(f.id)+'">'+esc(f.name)+' <span class="qty">'+esc(available(f.name))+'份</span></button>'}).join('');
 $('dishTags').innerHTML=state.dishes.map(d=>'<button class="tag '+(missing(d).length?'missing':'')+'" data-dish="'+esc(d.id)+'">'+esc(d.name)+(missing(d).length?'<i class="red"></i>':'')+'</button>').join('');
 save()}
 function openFood(id){const f=id?state.foods.find(x=>x.id===id):null;const original=f?.name||'';$('modalHost').innerHTML='<div class="overlay" id="modalBackdrop"><section class="sheet" role="dialog" aria-modal="true"><div class="sheethead"><button class="back" id="modalBack">‹ 返回</button><span class="sheettitle">'+(f?'编辑食材':'添加食材')+'</span><span></span></div><input class="field" id="foodName" maxlength="30" placeholder="食材名称" value="'+esc(original)+'"><div class="label">可食用份数（估算）</div><div class="food-quantity-stepper"><button type="button" id="foodQtyDec" aria-label="减少份数">−</button><output id="foodQtyValue">'+(f?Number(f.qty).toFixed(1):'1.0')+'</output><button type="button" id="foodQtyInc" aria-label="增加份数">＋</button></div><div class="statusnote">按家庭用餐习惯估算可吃几份，不需要称重；每人每餐约 0.5 份。</div><div class="actionrow"><button class="action primary" id="foodSave">OK</button>'+(f?'<button class="action danger" id="foodDelete">删除</button>':'')+'</div></section></div>';
