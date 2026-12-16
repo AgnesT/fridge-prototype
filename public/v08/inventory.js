@@ -24,7 +24,7 @@ export function getAvailableStock(name, dishes, foods) {
   const total = Math.max(0, Number(foods.find(food => food.name === name)?.qty) || 0);
   const allocations = allocateInventory(dishes, foods);
   const reserved = [...allocations.values()].reduce((sum, perFood) => sum + (perFood.get(name) || 0), 0);
-  return Math.max(0, total - reserved);
+  return Math.max(0, Math.round((total - reserved) * 100) / 100);
 }
 export function getDishShortages(dish, allocation) {
   const demand = new Map();
