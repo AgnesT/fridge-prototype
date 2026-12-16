@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocateInventory, getDishShortages, getShoppingNeeds, getRestockAmount, consumeDish, getAvailableStock } from '../public/v08/inventory.js';
+import { allocateInventory, getDishShortages, getShoppingNeeds, getRestockAmount, consumeDish, getAvailableStock, getPhysicalStock, getFridgeFoods } from '../public/v08/inventory.js';
 
 test('allocates one shared stock pool across dishes in order', () => {
   const foods=[{name:'大辣椒',qty:2}];
@@ -65,4 +65,31 @@ test('after eating one dish, remaining recipes can recreate a shopping deficit',
   assert.equal(consumeDish(dishes[0],dishes,foods).ok,true);
   assert.equal(foods[0].qty,1);
   assert.deepEqual(getShoppingNeeds([dishes[1]],foods,[]),['青椒']);
+});
+
+test('physical stock remains visible even when fully reserved by recipes', () => {
+  const foods=[{name:'大辣椒',qty:5}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:5}]}];
+  assert.equal(getAvailableStock('大辣椒',dishes,foods),0);
+  assert.equal(getPhysicalStock('大辣椒',foods),5);
+  assert.deepEqual(getFridgeFoods(foods).map(food=>[food.name,food.qty]),[['大辣椒',5]]);
+});
+test('purchasing one missing portion updates visible physical inventory from four to five', () => {
+  const foods=[{name:'大辣椒',qty:4}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:5}]}];
+  const add=getRestockAmount('大辣椒',dishes,foods);
+  assert.equal(add,1);
+  foods[0].qty+=add;
+  assert.equal(getPhysicalStock('大辣椒',foods),5);
+  assert.deepEqual(getShoppingNeeds(dishes,foods,[]),[]);
+  assert.equal(getDishShortages(dishes[0],allocateInventory(dishes,foods).get('a')).length,0);
+});
+test('purchasing a missing ingredient creates visible fridge inventory', () => {
+  const foods=[];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:5}]}];
+  const add=getRestockAmount('大辣椒',dishes,foods);
+  assert.equal(add,5);
+  foods.push({name:'大辣椒',qty:add});
+  assert.equal(getPhysicalStock('大辣椒',foods),5);
+  assert.deepEqual(getFridgeFoods(foods).map(food=>food.name),['大辣椒']);
 });
