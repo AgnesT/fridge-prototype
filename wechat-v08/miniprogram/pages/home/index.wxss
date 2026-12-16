@@ -33,8 +33,18 @@ button[disabled]{opacity:.4}
 .chevron.open{transform:rotate(225deg);margin-top:6px}
 .food-options{margin:6px 0 0 31px;border:1px solid #dce4dc;border-radius:13px;padding:5px;background:#fff}
 .options-title{padding:7px 10px;font-size:12px;color:#849087}
-.options-scroll{height:180px;max-height:28vh}
+.options-scroll{max-height:210px}
 .food-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:8px 10px;line-height:20px;border-radius:9px;background:white;font-size:14px;color:#2b4435;text-align:left}
 .food-option>text:first-child{flex:1;min-width:0;overflow-wrap:break-word}
 .option-detail{flex:none;font-size:11px;color:#7b887e}
 .option-chosen{background:#eaf1eb;color:#205c45;font-weight:600}
+
+/* Match prototype: anchor a compact floating list to the selector. */
+.ingredient{position:relative;z-index:1}
+.ingredient.dropdown-active{z-index:30}
+.food-select-wrap{position:relative;flex:1;min-width:0}
+.food-select-wrap .select-trigger{width:100%;box-sizing:border-box}
+.food-select-wrap .food-options{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;margin:0;padding:5px;border:1px solid #dce4dc;border-radius:13px;background:#fff;box-shadow:0 10px 26px #20372b22}
+.food-option{height:40px;min-height:40px;box-sizing:border-box;padding:8px 11px;font-weight:400}
+.food-option.option-chosen{font-weight:600}
+.option-detail{font-size:13px}
