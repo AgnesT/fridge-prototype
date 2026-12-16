@@ -72,7 +72,7 @@
 <div id="modalHost"></div><div id="drawerHost"></div><div class="toast" id="toast" hidden></div>
 </div>
 <script type="module">
-import { allocateInventory, getShoppingNeeds, getRestockAmount, getDishShortages } from './inventory.js';
+import { allocateInventory, getShoppingNeeds, getRestockAmount, getDishShortages, consumeDish } from './inventory.js';
 (()=>{
 const KEY='fridge-v08-demo';
 const seed={foods:[{id:'f1',name:'土豆',qty:2,daysAgo:1},{id:'f2',name:'青椒',qty:3,daysAgo:2},{id:'f3',name:'番茄',qty:2,daysAgo:4},{id:'f4',name:'生姜',qty:1,daysAgo:6},{id:'f5',name:'排骨',qty:2,daysAgo:8},{id:'f6',name:'鸡蛋',qty:8,daysAgo:3},{id:'f7',name:'虾仁',qty:2,daysAgo:5},{id:'f8',name:'五花肉',qty:2,daysAgo:7}],dishes:[{id:'d1',name:'土豆焖牛腩',items:[{food:'土豆',qty:0.5},{food:'牛腩',qty:1}]},{id:'d2',name:'青椒炒肉',items:[{food:'青椒',qty:0.5},{food:'五花肉',qty:0.5}]},{id:'d3',name:'番茄炒蛋',items:[{food:'番茄',qty:0.5},{food:'鸡蛋',qty:0.5}]}],shopping:['牛腩'],reserved:{}};
@@ -117,7 +117,7 @@ $('addIngredientRow').onclick=()=>{draft.items.push({food:'',qty:.5,selected:fal
 $('customAdd').onclick=()=>{const n=$('customFood').value.trim();if(!n){draft.items.push({food:'',qty:.5,selected:false});renderSheet();return}if(draft.items.some(x=>x.food===n))return toast('这项食材已添加');draft.items.push({food:n,qty:.5,selected:true});$('customFood').value='';renderSheet();if(!state.foods.some(x=>x.name===n)){if(!state.shopping.includes(n))state.shopping.push(n);toast('冰箱没有 '+n+'，已加入采购清单')}};
 function applyDishDraft(target){target.name=draft.name.trim();target.items=draft.items.filter(x=>x.selected&&x.food).map(x=>({food:x.food,qty:x.qty}));reconcileReservations();}
 $('dishSave').onclick=()=>{draft.name=$('dishName').value.trim();if(!draft.name)return toast('请输入菜名');draft.items=draft.items.filter(x=>x.selected&&x.food);if(!draft.items.length)return toast('至少添加一种食材');const target=d||{id:'d'+Date.now(),name:draft.name,items:[],reserved:[]};applyDishDraft(target);if(!d)state.dishes.push(target);$('modalHost').innerHTML='';render();toast(missing(target).length?'菜品已保存，缺货食材已加入采购':'菜品已保存，库存已按可用量预留')};
-if(d){$('dishDone').onclick=()=>{const name=$('dishName').value.trim();if(!name)return toast('请输入菜名');const nextItems=draft.items.filter(x=>x.selected&&x.food);if(!nextItems.length)return toast('至少保留一种食材');const shortage=missing(d,nextItems);if(shortage.length){toast('库存不足，不能标记吃完');return}for(const item of nextItems){const food=state.foods.find(x=>x.name===item.food);if(!food||Number(food.qty)<Number(item.qty)){toast('库存发生变化，请重新检查');return}}for(const item of nextItems){const food=state.foods.find(x=>x.name===item.food);food.qty=Math.round((Number(food.qty)-Number(item.qty))*100)/100;}state.dishes=state.dishes.filter(x=>x.id!==id);$('modalHost').innerHTML='';render();toast('已吃完，库存已扣减');};
+if(d){$('dishDone').onclick=()=>{const name=$('dishName').value.trim();if(!name)return toast('请输入菜名');const nextItems=draft.items.filter(x=>x.selected&&x.food);if(!nextItems.length)return toast('至少保留一种食材');const result=consumeDish({...d,items:nextItems},state.dishes,state.foods);if(!result.ok){toast('库存不足，不能标记吃完');return}state.dishes=state.dishes.filter(x=>x.id!==id);$('modalHost').innerHTML='';render();toast('已吃完，库存已扣减');};
 $('dishDelete').onclick=()=>{state.dishes=state.dishes.filter(x=>x.id!==id);$('modalHost').innerHTML='';render();toast('菜品已删除，食材已恢复')}}
 };
 renderSheet()}
