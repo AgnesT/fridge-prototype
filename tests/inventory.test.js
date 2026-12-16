@@ -105,3 +105,28 @@ test('purchasing a missing ingredient creates visible fridge inventory', () => {
   assert.equal(getPhysicalStock('大辣椒',foods),5);
   assert.deepEqual(getFridgeFoods(foods,dishes).map(food=>food.name),['大辣椒']);
 });
+
+test('eating a recipe consumes its quantity and leaves the correct fridge remainder', () => {
+  const foods=[{name:'大辣椒',qty:5.5}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:4.5}]}];
+  const result=consumeDish(dishes[0],dishes,foods);
+  assert.deepEqual(result,{ok:true,shortages:[]});
+  assert.equal(foods[0].qty,1);
+  assert.equal(getAvailableStock('大辣椒',[],foods),1);
+});
+test('eating one recipe can consume physical stock even when another recipe was allocated first', () => {
+  const foods=[{name:'青椒',qty:3}];
+  const dishes=[{id:'first',items:[{food:'青椒',qty:2}]},{id:'second',items:[{food:'青椒',qty:1.5}]}];
+  const result=consumeDish(dishes[1],dishes,foods);
+  assert.equal(result.ok,true);
+  assert.equal(foods[0].qty,1.5);
+  assert.equal(getDishShortages(dishes[0],allocateInventory([dishes[0]],foods).get('first')).length,1);
+});
+test('eating fails atomically when physical stock is below the selected recipe quantity', () => {
+  const foods=[{name:'大辣椒',qty:4.49}];
+  const dishes=[{id:'a',items:[{food:'大辣椒',qty:4.5}]}];
+  const result=consumeDish(dishes[0],dishes,foods);
+  assert.equal(result.ok,false);
+  assert.equal(foods[0].qty,4.49);
+  assert.equal(result.shortages[0].qty,0.01);
+});
