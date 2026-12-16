@@ -15,7 +15,26 @@ export function allocateInventory(dishes, foods) {
   return allocations;
 }
 export function getDishShortages(dish, allocation) {
-  return (dish.items || []).filter(item => (allocation.get(item.food) || 0) + 1e-9 < Number(item.qty || 0));
+  const demand = new Map();
+  for (const item of dish.items || []) demand.set(item.food, (demand.get(item.food) || 0) + Math.max(0, Number(item.qty) || 0));
+  return [...demand].filter(([food, qty]) => (allocation.get(food) || 0) + 1e-9 < qty).map(([food, qty]) => ({ food, qty }));
+}
+export function consumeDish(dish, dishes, foods) {
+  const candidates = dishes.some(item => item.id === dish.id) ? dishes.map(item => item.id === dish.id ? dish : item) : [...dishes, dish];
+  const allocation = allocateInventory(candidates, foods).get(dish.id) || new Map();
+  const shortages = getDishShortages(dish, allocation);
+  if (shortages.length) return { ok: false, shortages };
+  const demand = new Map();
+  for (const item of dish.items || []) demand.set(item.food, (demand.get(item.food) || 0) + Math.max(0, Number(item.qty) || 0));
+  for (const [name, qty] of demand) {
+    const food = foods.find(item => item.name === name);
+    if (!food || Number(food.qty) + 1e-9 < qty) return { ok: false, shortages: [{ food: name, qty }] };
+  }
+  for (const [name, qty] of demand) {
+    const food = foods.find(item => item.name === name);
+    food.qty = Math.round((Number(food.qty) - qty) * 100) / 100;
+  }
+  return { ok: true, shortages: [] };
 }
 export function getShoppingNeeds(dishes, foods, currentShopping = []) {
   const recipeNames = new Set(dishes.flatMap(dish => (dish.items || []).map(item => item.food).filter(Boolean)));
