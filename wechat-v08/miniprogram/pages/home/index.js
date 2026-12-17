@@ -6,7 +6,7 @@ Page({
   data: { foods: [], dishes: [], shopping: [], modal: '', drawer: false, draft: {}, custom: '', shopName: '', options: [], dropdownOpen: -1, canFinish: false },
   onLoad() {
     try { this.state = wx.getStorageSync(KEY) || { foods: [], dishes: [], manualShopping: [] }; }
-    catch (_) { this.state = { foods: [], dishes: [], manualShopping: [] }; }
+    catch (_) { this.storageReadFailed = true; this.state = { foods: [], dishes: [], manualShopping: [] }; this.notify('读取本机数据失败，请退出后重试，原数据未覆盖'); }
     this.refresh();
   },
   notify(title) { wx.showToast({ title, icon: 'none' }); },
@@ -22,6 +22,7 @@ Page({
     const dishes = s.dishes.map(d => ({ ...d, missing: I.getDishShortages(d, allocation.get(d.id)).length > 0 }));
     const shopping = I.getShoppingNeeds(s.dishes, s.foods, s.manualShopping);
     this.setData({ foods, dishes, shopping, options: s.foods.map(f => f.name) });
+    if (this.storageReadFailed) return;
     try { wx.setStorageSync(KEY, s); } catch (_) { this.notify('保存失败，请检查设备存储空间'); }
   },
   openDrawer() { this.setData({ drawer: true }); },
@@ -37,6 +38,7 @@ Page({
   saveFood() {
     const draft = this.data.draft, name = draft.name.trim();
     if (!name) return this.notify('请输入食材名称');
+    if (!Number.isFinite(draft.qty) || draft.qty < 0 || !Number.isInteger(draft.qty * 2)) return this.notify('数量请填写 0 或 0.5 的倍数');
     if (this.state.foods.some(f => f.name === name && f.id !== draft.id)) return this.notify('冰箱已有同名食材');
     const f = this.state.foods.find(x => x.id === draft.id);
     if (f) {
@@ -71,7 +73,8 @@ Page({
   updateIngredientStock() {
     const draft = this.data.draft;
     if (this.data.modal !== 'dish') return;
-    const others = this.state.dishes.filter(d => d.id !== draft.id);
+    const position = this.state.dishes.findIndex(d => d.id === draft.id);
+    const others = position < 0 ? this.state.dishes : this.state.dishes.slice(0, position);
     const items = draft.items.map(item => {
       const available = item.food ? I.getAvailableStock(item.food, others, this.state.foods) : 0;
       return { ...item, available, shortage: item.selected && item.food ? Math.max(0, item.qty - available) : 0 };
@@ -89,7 +92,7 @@ Page({
     const canFinish = preview.items.length > 0 && I.getDishShortages(preview, allocations.get(preview.id) || new Map()).length === 0;
     this.setData({ 'draft.items': items, optionLabels, foodOptions, canFinish });
   },
-  rowAdd() { this.setData({ 'draft.items': [...this.data.draft.items, { food: '', qty: .5, selected: false }] });  this.updateIngredientStock(); },
+  rowAdd() { this.setData({ dropdownOpen: -1, 'draft.items': [...this.data.draft.items, { food: '', qty: .5, selected: false }] });  this.updateIngredientStock(); },
   rowRemove(e) {
     const index = this.ingredientIndex(e); if (index < 0) return;
     this.setData({ dropdownOpen: -1 });
